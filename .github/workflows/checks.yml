@@ -23,3 +23,20 @@ jobs:
             -v "$PWD/requirements-dev.txt:/app/requirements-dev.txt:ro" \
             cjr-voting-web:check -c \
             'pip install --no-cache-dir -r requirements-dev.txt && python -m pytest tests_web -q'
+
+  administrator-proof:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install checksum-pinned Lean 4.24.0
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/leanprover/lean4/releases/download/v4.24.0/lean-4.24.0-linux.tar.zst \
+            -o "$RUNNER_TEMP/lean.tar.zst"
+          echo "b14f5e5159219dd1a1956c3b806813319f5e94ccd5bdfd56f54520609a5bb5ec  $RUNNER_TEMP/lean.tar.zst" | sha256sum --check -
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+      - name: Check administrator-read conditions and audit proof axioms
+        env:
+          LEAN: ${{ runner.temp }}/lean-4.24.0-linux/bin/lean
+        run: sh web/proofs/check.sh

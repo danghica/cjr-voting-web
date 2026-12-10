@@ -189,3 +189,23 @@ def test_pending_migration_cleanup_resumes_without_changing_ciphertext(tmp_path)
     with sqlite3.connect(path) as con:
         assert con.execute('PRAGMA user_version').fetchone()[0] == 2
         assert con.execute('SELECT payload FROM polls').fetchone()[0] == payload
+
+
+def test_database_and_voting_nonce_suffice_without_owner_authorization(tmp_path):
+    path = tmp_path / 'admin-read-example.sqlite'
+    app = create_app(path, secure_cookies=False)
+    with TestClient(app) as owner, TestClient(app) as voter:
+        base, nonce, _ = start(owner)
+        publish(owner, base)
+        voter.get(base + '/vote')
+        assert voter.post(base + '/api/ballots', json={'ranking': [1, 0]}).status_code == 200
+        assert voter.get(base + '/api/results').status_code == 403
+        # Model the operator's database read, not a privileged application API.
+        # No owner secret, owner cookie, or key captured from owner RAM is used.
+        with sqlite3.connect(path) as con:
+            encrypted_poll = con.execute('SELECT payload FROM polls WHERE nonce=?', (session_id(nonce),)).fetchone()[0]
+            voter_hash, encrypted_ballot = con.execute('SELECT voter_hash,ranking FROM ballots WHERE nonce=?', (session_id(nonce),)).fetchone()
+        decoded_poll = unseal(nonce, 'poll', '', encrypted_poll)
+        assert decoded_poll['title'] == 'CONFIDENTIAL-POLL-9385'
+        assert json.loads(decoded_poll['winners']) == [1, 0]
+        assert unseal(nonce, 'ballot', voter_hash, encrypted_ballot) == [1, 0]

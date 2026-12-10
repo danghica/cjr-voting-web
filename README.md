@@ -10,7 +10,7 @@ Live application: https://voting-production-cfb66b55.up.railway.app
 
 ## Reviewing the deployed version
 
-1. Obtain read access to this repository and Viewer access to the Railway project
+1. Inspect this public repository and obtain Viewer access to the Railway project
    `ranked-choice-voting`. No deployment permission or environment-variable access
    is needed for review.
 2. Inspect the active successful deployment of service `voting`, production
@@ -28,6 +28,28 @@ The version endpoint is deployment information, not a cryptographic attestation.
 A server administrator can change code/configuration or inspect plaintext in
 memory. Reviewed deployment provenance does not prove administrator confidentiality.
 See [the encryption boundary and migration details](web/STORAGE.md).
+
+## Formally checked administrator-read conditions
+
+The symbolic security model proves an exact necessary-and-sufficient condition
+for recovering a target record's plaintext:
+
+    CanRead ⇔ P ∨ ((K ∨ N) ∧ C)
+
+P is already available plaintext, C a valid complete encrypted envelope, K its
+correct encryption key, and N its correct session-link nonce. The proof is by
+induction over attacker knowledge derivations, including key derivation and
+interleaved encryption/decryption. It proves that database ciphertext plus a
+captured nonce suffices without owner authorization, and that lookup hashes and
+public version metadata do not supply missing secrets in the model.
+
+These are explicitly conditional symbolic theorems, not proofs of AES security,
+absence of side channels, or correctness of a Python-to-model translation. The
+actual server decrypts records in memory and therefore does not provide
+administrator confidentiality. See [the definitions, assumptions and proof guide](web/proofs/README.md)
+and [the Lean proof](web/proofs/AdminRead.lean). The CI workflow checks these
+proofs with checksum-pinned Lean 4.24.0 and audits their axiom dependencies. A
+separate API regression demonstrates the database-plus-nonce recovery path.
 
 ## Voting and storage
 
