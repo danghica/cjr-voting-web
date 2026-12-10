@@ -1,0 +1,9 @@
+.venv/
+build/
+__pycache__/
+**/__pycache__/
+.pytest_cache/
+*.sqlite*
+*.olean
+.git/
+node_modules/

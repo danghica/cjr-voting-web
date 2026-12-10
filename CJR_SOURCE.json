@@ -1,0 +1,7 @@
+{
+  "repository": "https://github.com/danghica/cjr-minus",
+  "commit": "542fe40631735212dbd9684cb46065222e2032ce",
+  "path": "voting/ranked_choice.cj",
+  "sha256": "edcbd4481c74c7c0d3dbc2ddc9f9b1aae6a785bf0aff85892dc61990890becf4",
+  "compiler": "Cangjie 1.0.5"
+}

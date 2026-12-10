@@ -1,0 +1,25 @@
+name: Website checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run test:qr
+      - name: Build actual Cangjie runtime image
+        run: docker build -t cjr-voting-web:check .
+      - name: Test API, encryption, migrations and native counting in the image
+        run: |
+          docker run --rm --entrypoint sh \
+            -v "$PWD/tests_web:/app/tests_web:ro" \
+            -v "$PWD/requirements-dev.txt:/app/requirements-dev.txt:ro" \
+            cjr-voting-web:check -c \
+            'pip install --no-cache-dir -r requirements-dev.txt && python -m pytest tests_web -q'

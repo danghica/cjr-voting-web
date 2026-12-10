@@ -1,0 +1,13 @@
+.git
+.venv
+__pycache__
+**/__pycache__
+.pytest_cache
+build
+*.sqlite*
+*.olean
+*.lean
+*.md
+assets
+.railway
+node_modules
